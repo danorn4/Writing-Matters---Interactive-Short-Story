@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Written Into Wholeness — By Daniel Ornelas</title>
+
+  <!-- Load Tailwind CSS for responsive layout utilities -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Load Google Fonts: Playfair Display (literary serif) & Inter (clean sans-serif) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap"
+    rel="stylesheet"
+  />
+
+  <style>
+    /* Typography helpers */
+    .font-serif-book {
+      font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    }
+    .font-sans-book {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Warm desk surface background */
+    body {
+      background-color: #e8e2d9;
+      background-image: radial-gradient(circle at 50% 30%, #f1ece4 0%, #e4ddd2 65%, #d8cfc2 100%);
+      color: #1f2421;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 3D perspective stage for the book */
+    .book-stage {
+      perspective: 1800px;
+    }
+
+    /* Book container with realistic multi-layered desk shadow & stacked page edges */
+    .book-shell {
+      position: relative;
+      width: 100%;
+      max-width: 470px;
+      aspect-ratio: 3 / 4.15;
+      max-height: 78vh;
+      min-height: 500px;
+      border-radius: 6px 16px 16px 6px;
+      box-shadow:
+        -4px 8px 18px rgba(34, 28, 22, 0.16),
+        12px 20px 40px rgba(34, 28, 22, 0.22),
+        4px 0 0 #ebe5da,
+        6px 1px 0 #d9d0c1,
+        9px 2px 0 #f4efe6,
+        10px 3px 0 #cfc5b4;
+      transform-style: preserve-3d;
+      user-select: none;
+    }
+
+    /* Individual page styling & smooth 3D page-turn transitions */
+    .book-page {
+      position: absolute;
+      inset: 0;
+      border-radius: 6px 16px 16px 6px;
+      overflow: hidden;
+      transform-origin: left center;
+      backface-visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: rotateY(-12deg) scale(0.985);
+      transition:
+        transform 0.58s cubic-bezier(0.25, 0.8, 0.25, 1),
+        opacity 0.42s ease;
+    }
+
+    .book-page.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: rotateY(0deg) scale(1);
+      z-index: 20;
+    }
+
+    /* Page flipping forward (exiting to the left) */
+    .book-page.exit-left {
+      opacity: 0;
+      transform: rotateY(-82deg) scale(0.98);
+      z-index: 25;
+    }
+
+    /* Page flipping backward (entering from the left or exiting right) */
+    .book-page.exit-right {
+      opacity: 0;
+      transform: rotateY(14deg) translateX(18px) scale(0.985);
+      z-index: 15;
+    }
+
+    /* Subtle paper grain & warm cream tone */
+    .paper-cream {
+      background-color: #fdfbf7;
+      background-image:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.065) 0%, rgba(0, 0, 0, 0.015) 4%, rgba(255, 255, 255, 0) 10%),
+        radial-gradient(rgba(120, 100, 75, 0.04) 1px, transparent 0);
+      background-size: 100% 100%, 16px 16px;
+    }
+
+    /* Deep navy/forest cover aesthetic */
+    .cover-theme {
+      background: linear-gradient(145deg, #162a2c 0%, #102026 55%, #0c171d 100%);
+      color: #f6efe2;
+    }
+
+    /* Atmospheric backstage spotlight theme (Page 1) */
+    .backstage-theme {
+      background:
+        radial-gradient(circle at 50% 14%, rgba(246, 211, 139, 0.22) 0%, rgba(246, 211, 139, 0.05) 34%, transparent 64%),
+        linear-gradient(180deg, #17191f 0%, #101217 100%);
+      color: #f5f0e6;
+    }
+
+    /* High-contrast pull-quote page (Page 5) */
+    .ink-theme {
+      background: linear-gradient(160deg, #1d2630 0%, #141b24 100%);
+      color: #f8f2e7;
+    }
+
+    /* Realistic left-edge book spine crease overlay */
+    .spine-crease {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 24px;
+      pointer-events: none;
+      z-index: 30;
+      background: linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.22) 0%,
+        rgba(0, 0, 0, 0.08) 28%,
+        rgba(255, 255, 255, 0.14) 48%,
+        rgba(0, 0, 0, 0.04) 68%,
+        rgba(0, 0, 0, 0) 100%
+      );
+    }
+
+    /* Subtle gold border frame for covers */
+    .cover-frame {
+      border: 1px solid rgba(214, 184, 124, 0.34);
+    }
+
+    /* Tap zones for left/right page navigation */
+    .tap-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      z-index: 35;
+      cursor: pointer;
+    }
+    .tap-zone-left {
+      left: 0;
+      width: 30%;
+    }
+    .tap-zone-right {
+      right: 0;
+      width: 70%;
+    }
+
+    /* Custom subtle scrollbar if content overflows on very small screens */
+    .page-inner::-webkit-scrollbar {
+      width: 4px;
+    }
+    .page-inner::-webkit-scrollbar-thumb {
+      background: rgba(140, 125, 105, 0.3);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="font-sans-book min-h-screen flex flex-col items-center justify-center p-4 sm:p-6">
+
+  <!-- Main Book Stage -->
+  <main class="w-full flex flex-col items-center justify-center">
+    <div class="book-stage w-full flex justify-center">
+      <div
+        id="book"
+        class="book-shell"
+        role="region"
+        aria-label="Interactive Short Book: Written Into Wholeness"
+      >
+        <!-- Persistent book spine crease -->
+        <div class="spine-crease" aria-hidden="true"></div>
+
+        <!-- Invisible tap/click zones (left = back, right = next) -->
+        <div id="tapLeft" class="tap-zone tap-zone-left" title="Previous page" aria-hidden="true"></div>
+        <div id="tapRight" class="tap-zone tap-zone-right" title="Next page" aria-hidden="true"></div>
+
+        <!-- ==================== PAGE 0: COVER ==================== -->
+        <section class="book-page cover-theme active flex flex-col justify-between p-6 sm:p-8 pl-8 sm:pl-10">
+          <div class="cover-frame rounded-lg h-full w-full p-6 sm:p-7 flex flex-col justify-between relative overflow-hidden">
+            <!-- Subtle minimalist SVG molecule / compound line art -->
+            <svg
+              class="absolute -right-8 -top-8 w-52 h-52 opacity-15 pointer-events-none"
+              viewBox="0 0 200 200"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              aria-hidden="true"
+            >
+              <polygon points="100,32 148,60 148,116 100,144 52,116 52,60" stroke="#e5c88c" stroke-width="1.6" />
+              <line x1="100" y1="32" x2="100" y2="8" stroke="#e5c88c" stroke-width="1.4" />
+              <line x1="148" y1="60" x2="178" y2="42" stroke="#e5c88c" stroke-width="1.4" />
+              <line x1="148" y1="116" x2="176" y2="134" stroke="#e5c88c" stroke-width="1.4" />
+              <line x1="52" y1="116" x2="24" y2="132" stroke="#e5c88c" stroke-width="1.4" />
+              <circle cx="100" cy="32" r="4.5" fill="#e5c88c" />
+              <circle cx="148" cy="60" r="4.5" fill="#e5c88c" />
+              <circle cx="148" cy="116" r="4.5" fill="#e5c88c" />
+              <circle cx="100" cy="144" r="4.5" fill="#e5c88c" />
+              <circle cx="52" cy="116" r="4.5" fill="#e5c88c" />
+              <circle cx="52" cy="60" r="4.5" fill="#e5c88c" />
+            </svg>
+
+            <!-- Top label -->
+            <div>
+              <p class="text-[10px] sm:text-[11px] tracking-[0.22em] uppercase text-[#d8bc82] font-medium">
+                WRTG 150 · Interactive Short Story
+              </p>
+              <div class="w-10 h-[1px] bg-[#d8bc82]/50 mt-3"></div>
+            </div>
+
+            <!-- Center title & subtitle -->
+            <div class="my-auto py-4">
+              <h1 class="font-serif-book text-4xl sm:text-[2.65rem] leading-[1.12] font-semibold text-[#fbf6ec] tracking-tight">
+                Written Into Wholeness
+              </h1>
+              <p class="mt-4 text-sm sm:text-[15px] leading-relaxed text-[#d7d3c8] font-light">
+                How One Essay Helped a Multicultural Student Find Her Voice
+              </p>
+            </div>
+
+            <!-- Bottom author & tap hint -->
+            <div class="flex items-end justify-between border-t border-[#d8bc82]/25 pt-4">
+              <p class="text-xs sm:text-sm tracking-wide text-[#e8decb]">
+                By Daniel Ornelas
+              </p>
+              <span class="text-xs tracking-wider text-[#d8bc82] font-medium animate-pulse">
+                Tap to open →
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 1: BACKSTAGE ==================== -->
+        <section class="book-page backstage-theme flex flex-col justify-between p-7 sm:p-9 pl-9 sm:pl-11">
+          <div class="flex justify-between items-center text-[11px] tracking-[0.18em] uppercase text-[#c7b89c]/70">
+            <span>Written Into Wholeness</span>
+            <span>01</span>
+          </div>
+
+          <div class="my-auto space-y-5">
+            <!-- Subtle spotlight divider -->
+            <div class="w-12 h-[2px] bg-[#e2be76]/70 rounded-full"></div>
+            <h2 class="font-serif-book text-3xl sm:text-4xl font-semibold text-[#fbf6ec] tracking-tight">
+              Backstage.
+            </h2>
+            <p class="text-[15px] sm:text-base leading-[1.8] text-[#e5dfd3] font-light">
+              Sheri adjusts her microphone before stepping onto the TED stage in New York City. She’s about to speak on
+              <em class="font-serif-book italic text-[#f3d69b]">Embracing Your Multicultural Self</em>—a talk that never
+              would have existed without a single college writing assignment that rewired how she saw herself.
+            </p>
+          </div>
+
+          <div class="text-[11px] text-[#c7b89c]/50 text-right">
+            Tap right to continue →
+          </div>
+        </section>
+
+        <!-- ==================== PAGE 2: MISSOURI, AGE 2 ==================== -->
+        <section class="book-page paper-cream flex flex-col justify-between p-7 sm:p-9 pl-9 sm:pl-11">
+          <div class="flex justify-between items-center text-[11px] tracking-[0.18em] uppercase text-[#8c8172]">
+            <span>Written Into Wholeness</span>
+            <span>02</span>
+          </div>
+
+          <div class="my-auto space-y-5">
+            <h2 class="font-serif-book text-3xl sm:text-[2rem] font-semibold text-[#1b2421] tracking-tight">
+              Missouri, Age 2.
+            </h2>
+            <p class="text-[15px] sm:text-base leading-[1.78] text-[#3a3631]">
+              Born in Hong Kong, Sheri grew up with all her memories in the Midwest. She didn’t want to stand out—she
+              just wanted to blend in.
+            </p>
+
+            <!-- Styled Pull Quote -->
+            <blockquote class="border-l-2 border-[#b58b4c] pl-4 py-1 my-2">
+              <p class="font-serif-book italic text-lg sm:text-[1.2rem] leading-relaxed text-[#1f2926]">
+                “I was like, I’m fully American,” <span class="not-italic text-sm font-sans-book text-[#6f675d]">she recalls.</span> “I don’t want to speak Chinese. I don’t want to learn it.”
+              </p>
+            </blockquote>
+          </div>
+
+          <div class="h-4"></div>
+        </section>
+
+        <!-- ==================== PAGE 3: HIGH SCHOOL ==================== -->
+        <section class="book-page paper-cream flex flex-col justify-between p-7 sm:p-9 pl-9 sm:pl-11">
+          <div class="flex justify-between items-center text-[11px] tracking-[0.18em] uppercase text-[#8c8172]">
+            <span>Written Into Wholeness</span>
+            <span>03</span>
+          </div>
+
+          <div class="my-auto space-y-5">
+            <div class="flex items-center gap-3">
+              <span class="w-1.5 h-7 bg-[#224240] rounded-full"></span>
+              <h2 class="font-serif-book text-3xl sm:text-[2rem] font-semibold text-[#1b2421] tracking-tight">
+                High School.
+              </h2>
+            </div>
+
+            <p class="text-[15px] sm:text-base leading-[1.75] text-[#3a3631]">
+              Then exchange students arrived from China. Sheri tried to welcome them, only to hear the question that
+              would echo for years:
+            </p>
+
+            <!-- Highlighted Quote Box -->
+            <div class="bg-[#f3ede2] border border-[#dfd4c1] rounded-xl p-5 shadow-sm">
+              <p class="font-serif-book italic text-lg sm:text-xl leading-snug text-[#1b2421] text-center">
+                “You’re Chinese—why don’t you act Chinese?”
+              </p>
+            </div>
+
+            <p class="text-[15px] sm:text-base leading-[1.75] text-[#3a3631] font-medium">
+              Suddenly, being “fully American” wasn’t enough.
+            </p>
+          </div>
+
+          <div class="h-4"></div>
+        </section>
+
+        <!-- ==================== PAGE 4: HAWAII (PHOTO PAGE) ==================== -->
+        <section class="book-page paper-cream flex flex-col justify-between p-6 sm:p-8 pl-8 sm:pl-10">
+          <div class="flex justify-between items-center text-[11px] tracking-[0.18em] uppercase text-[#8c8172]">
+            <span>Written Into Wholeness</span>
+            <span>04</span>
+          </div>
+
+          <div class="page-inner my-auto overflow-y-auto py-2 space-y-3.5">
+            <!-- Photo container with graceful onerror fallback -->
+            <figure class="w-full">
+              <div class="relative w-full h-44 sm:h-48 rounded-xl overflow-hidden bg-[#efe8dc] border border-[#dfd6c7]">
+                <img
+                  src="sheri-mission.jpg"
+                  alt="Sheri during her mission in Hawaii"
+                  class="w-full h-full object-cover"
+                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                />
+                <!-- Fallback placeholder card -->
+                <div class="hidden w-full h-full flex flex-col items-center justify-center text-center p-4 bg-[#f2ece1] text-[#6d6254]">
+                  <svg class="w-7 h-7 mb-2 opacity-60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5A2.25 2.25 0 0022.5 17.25V6.75A2.25 2.25 0 0020.25 4.5H3.75A2.25 2.25 0 001.5 6.75v10.5A2.25 2.25 0 003.75 19.5z" />
+                  </svg>
+                  <span class="text-xs font-medium tracking-wide">Place <code class="bg-[#e6dccb] px-1.5 py-0.5 rounded text-[#3c342b]">sheri-mission.jpg</code> in your repo folder</span>
+                </div>
+              </div>
+              <figcaption class="mt-1.5 text-[11px] text-[#7b7164] italic">
+                Sheri during her mission in Hawaii. Photo courtesy of Sheri.
+              </figcaption>
+            </figure>
+
+            <h2 class="font-serif-book text-2xl sm:text-[1.75rem] font-semibold text-[#1b2421] tracking-tight pt-1">
+              Hawaii.
+            </h2>
+            <p class="text-[14px] sm:text-[15px] leading-[1.72] text-[#3a3631]">
+              Years later, serving a Cantonese-speaking mission, Sheri thought her heritage would finally help her
+              belong. Instead, native speakers still treated her like an outsider trying too hard to fit in. Every day
+              felt like an act.
+            </p>
+          </div>
+
+          <div class="h-1"></div>
+        </section>
+
+        <!-- ==================== PAGE 5: FULL-PAGE PULL QUOTE ==================== -->
+        <section class="book-page ink-theme flex flex-col justify-between p-7 sm:p-10 pl-9 sm:pl-12">
+          <div class="flex justify-between items-center text-[11px] tracking-[0.18em] uppercase text-[#a8b3be]/70">
+            <span>Written Into Wholeness</span>
+            <span>05</span>
+          </div>
+
+          <div class="my-auto space-y-6">
+            <span class="font-serif-book text-5xl leading-none text-[#d8bc82]/70 block">“</span>
+            <blockquote class="font-serif-book italic text-2xl sm:text-[1.65rem] leading-[1.52] text-[#faf4e8] -mt-4">
+              There are still days when I’m like, no, I’m Chinese. And then there are days when I’m like, I gotta be
+              more American. And there’s days when I’m like, I’m both.”
+            </blockquote>
+            <p class="text-xs sm:text-sm tracking-[0.16em] uppercase text-[#d8bc82] pt-2">
+              — Sheri
+            </p>
+          </div>
+
+          <div class="h-4"></div>
+        </section>
+
+        <!-- ==================== PAGE 6: THE ESSAY (DIAGRAM PAGE) ==================== -->
+        <section class="book-page paper-cream flex flex-col justify-between p-6 sm:p-8 pl-8 sm:pl-10">
+          <div class="flex justify-between items-center text-[11px] tracking-[0.18em] uppercase text-[#8c8172]">
+            <span>Written Into Wholeness</span>
+            <span>06</span>
+          </div>
+
+          <div class="page-inner my-auto overflow-y-auto py-2 space-y-3.5">
+            <!-- Diagram container with inline SVG fallback -->
+            <div class="w-full h-44 sm:h-48 rounded-xl overflow-hidden bg-[#f8f4ec] border border-[#dfd6c7] flex items-center justify-center p-2">
+              <img
+                src="chemistry-sketch.png"
+                alt="Chemistry of Identity diagram"
+                class="w-full h-full object-contain"
+                onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+              />
+              <!-- Clean inline SVG fallback illustration -->
+              <svg
+                class="hidden w-full h-full max-w-[360px]"
+                viewBox="0 0 360 175"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="Chemistry of Identity diagram connecting WHO AM I? to Embracing Your Multicultural Self"
+              >
+                <!-- Molecule on left -->
+                <polygon points="56,48 80,62 80,90 56,104 32,90 32,62" stroke="#2c5e7a" stroke-width="2" fill="#eef5f8" />
+                <line x1="56" y1="48" x2="56" y2="30" stroke="#2c5e7a" stroke-width="1.8" />
+                <line x1="80" y1="62" x2="96" y2="52" stroke="#2c5e7a" stroke-width="1.8" />
+                <line x1="32" y1="90" x2="18" y2="98" stroke="#2c5e7a" stroke-width="1.8" />
+                <circle cx="56" cy="30" r="3.5" fill="#2c5e7a" />
+                <circle cx="96" cy="52" r="3.5" fill="#b58b4c" />
+                <circle cx="18" cy="98" r="3.5" fill="#2c5e7a" />
+                <text x="56" y="80" text-anchor="middle" fill="#2c5e7a" font-family="Inter, sans-serif" font-size="9" font-weight="600">C + H</text>
+
+                <!-- Arrow from molecule to WHO AM I? -->
+                <line x1="94" y1="76" x2="132" y2="76" stroke="#5c554c" stroke-width="1.6" stroke-dasharray="3 2" />
+                <polygon points="132,72 140,76 132,80" fill="#5c554c" />
+
+                <!-- Center node: WHO AM I? -->
+                <rect x="144" y="54" width="114" height="44" rx="10" fill="#fffaf0" stroke="#b58b4c" stroke-width="1.8" />
+                <text x="201" y="80" text-anchor="middle" fill="#1b2421" font-family="Playfair Display, serif" font-size="14" font-weight="700">WHO AM I?</text>
+
+                <!-- Top subtle labels -->
+                <text x="201" y="24" text-anchor="middle" fill="#7d7265" font-family="Inter, sans-serif" font-size="9" font-style="italic">Acculturation × Chemistry</text>
+                <line x1="201" y1="30" x2="201" y2="48" stroke="#b58b4c" stroke-width="1.3" />
+
+                <!-- Down arrow to outcome -->
+                <line x1="201" y1="98" x2="201" y2="124" stroke="#224240" stroke-width="1.8" />
+                <polygon points="197,122 201,130 205,122" fill="#224240" />
+
+                <!-- Bottom pill: Embracing Your Multicultural Self -->
+                <rect x="64" y="134" width="274" height="32" rx="16" fill="#224240" />
+                <text x="201" y="154" text-anchor="middle" fill="#fbf6ec" font-family="Playfair Display, serif" font-size="12.5" font-style="italic">Embracing Your Multicultural Self</text>
+              </svg>
+            </div>
+
+            <h2 class="font-serif-book text-2xl sm:text-[1.75rem] font-semibold text-[#1b2421] tracking-tight pt-1">
+              The Essay.
+            </h2>
+            <p class="text-[14px] sm:text-[15px] leading-[1.72] text-[#3a3631]">
+              At BYU, an honors prompt asked Sheri to blend two unrelated subjects. She chose the psychology of
+              acculturation and chemistry. As she brainstormed, outlined, and drafted, it clicked: in chemistry,
+              combining different elements doesn’t dilute them—it creates a unique, new compound.
+            </p>
+          </div>
+
+          <div class="h-1"></div>
+        </section>
+
+        <!-- ==================== PAGE 7: ON STAGE (CLOSING PHOTO + TAKEAWAY) ==================== -->
+        <section class="book-page paper-cream flex flex-col justify-between p-6 sm:p-8 pl-8 sm:pl-10">
+          <div class="flex justify-between items-center text-[11px] tracking-[0.18em] uppercase text-[#8c8172]">
+            <span>Written Into Wholeness</span>
+            <span>07</span>
+          </div>
+
+          <div class="page-inner my-auto overflow-y-auto py-1.5 space-y-3">
+            <!-- Closing photo with graceful fallback -->
+            <figure class="w-full">
+              <div class="relative w-full h-40 sm:h-44 rounded-xl overflow-hidden bg-[#efe8dc] border border-[#dfd6c7]">
+                <img
+                  src="sheri-louvre.jpg"
+                  alt="Sheri at the Louvre Museum"
+                  class="w-full h-full object-cover"
+                  onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                />
+                <!-- Fallback placeholder card -->
+                <div class="hidden w-full h-full flex flex-col items-center justify-center text-center p-4 bg-[#f2ece1] text-[#6d6254]">
+                  <svg class="w-7 h-7 mb-2 opacity-60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909M3.75 19.5h16.5A2.25 2.25 0 0022.5 17.25V6.75A2.25 2.25 0 0020.25 4.5H3.75A2.25 2.25 0 001.5 6.75v10.5A2.25 2.25 0 003.75 19.5z" />
+                  </svg>
+                  <span class="text-xs font-medium tracking-wide">Place <code class="bg-[#e6dccb] px-1.5 py-0.5 rounded text-[#3c342b]">sheri-louvre.jpg</code> in your repo folder</span>
+                </div>
+              </div>
+              <figcaption class="mt-1.5 text-[11px] text-[#7b7164] italic">
+                Sheri on her study abroad at the Louvre Museum. Photo courtesy of Sheri.
+              </figcaption>
+            </figure>
+
+            <h2 class="font-serif-book text-2xl sm:text-[1.7rem] font-semibold text-[#1b2421] tracking-tight">
+              On Stage.
+            </h2>
+            <p class="text-[13.5px] sm:text-[14.5px] leading-[1.68] text-[#3a3631]">
+              Writing didn’t just earn Sheri a grade; it gave her the space to stop choosing sides.
+              <em class="font-serif-book italic text-[#1b2421]">“I can be both,”</em> she realized.
+              <em class="font-serif-book italic text-[#1b2421]">“It’s good to be both.”</em> Inspired to pursue
+              immigration law, Sheri steps into the spotlight—proof that writing isn’t just how we show what we already
+              know. <strong class="font-semibold text-[#1b2421]">It’s a medium that enables us to figure out who we are.</strong>
+            </p>
+          </div>
+
+          <div class="h-1"></div>
+        </section>
+
+        <!-- ==================== PAGE 8: BACK COVER ==================== -->
+        <section class="book-page cover-theme flex flex-col justify-between p-6 sm:p-8 pl-8 sm:pl-10">
+          <div class="cover-frame rounded-lg h-full w-full p-6 sm:p-7 flex flex-col justify-between text-center">
+            <div class="pt-4">
+              <div class="w-8 h-[1px] bg-[#d8bc82]/60 mx-auto mb-5"></div>
+              <h2 class="font-serif-book text-2xl sm:text-3xl font-semibold text-[#fbf6ec]">
+                Written Into Wholeness
+              </h2>
+              <p class="mt-2 text-xs tracking-[0.14em] uppercase text-[#d8bc82]">
+                WRTG 150 Final Portfolio · Revision 2 (Genre Transformation)
+              </p>
+            </div>
+
+            <div class="my-auto px-2">
+              <p class="text-xs sm:text-[13px] leading-relaxed text-[#cfc9bc] font-light">
+                Written &amp; designed by Daniel Ornelas. Interview with Sheri conducted by Daniel Ornelas. Photographs
+                courtesy of Sheri. Original chemistry identity diagram by Daniel Ornelas.
+              </p>
+            </div>
+
+            <!-- Interactive button sits above tap zones via z-40 -->
+            <div class="pb-2 relative z-40">
+              <button
+                id="readAgainBtn"
+                type="button"
+                class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#d8bc82] text-[#102026] text-xs sm:text-sm font-semibold tracking-wide hover:bg-[#e7cf9c] active:scale-95 transition shadow-md cursor-pointer"
+              >
+                Read Again ↺
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Navigation Bar & Progress Indicator Below the Book -->
+    <nav
+      class="mt-6 w-full max-w-[470px] flex items-center justify-between gap-3 px-1"
+      aria-label="Book page navigation"
+    >
+      <button
+        id="prevBtn"
+        type="button"
+        class="px-4 py-2 rounded-full bg-[#fdfbf7]/85 hover:bg-[#fdfbf7] text-[#2a2621] text-xs sm:text-sm font-medium border border-[#d6ccbc] shadow-sm transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+        aria-label="Previous page"
+      >
+        ← Back
+      </button>
+
+      <div class="flex flex-col items-center gap-2">
+        <span id="pageCounter" class="text-xs font-medium tracking-wider uppercase text-[#5e5549]">
+          Cover
+        </span>
+        <!-- Clickable progress dots -->
+        <div id="progressDots" class="flex items-center gap-1.5" role="tablist" aria-label="Page indicators"></div>
+      </div>
+
+      <button
+        id="nextBtn"
+        type="button"
+        class="px-4 py-2 rounded-full bg-[#162a2c] hover:bg-[#1f3b3e] text-[#fbf6ec] text-xs sm:text-sm font-medium shadow-sm transition disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+        aria-label="Next page"
+      >
+        Next →
+      </button>
+    </nav>
+
+    <p class="mt-3 text-[11px] text-[#7a7062] text-center">
+      Tip: Tap the book edges, swipe on mobile, or use ← / → arrow keys.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      const pages = Array.from(document.querySelectorAll('.book-page'));
+      const totalPages = pages.length; // 9 pages (0 = Cover, 1..7 = Story, 8 = Back Cover)
+      let currentIndex = 0;
+      let isAnimating = false;
+
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const tapLeft = document.getElementById('tapLeft');
+      const tapRight = document.getElementById('tapRight');
+      const readAgainBtn = document.getElementById('readAgainBtn');
+      const pageCounter = document.getElementById('pageCounter');
+      const progressDotsContainer = document.getElementById('progressDots');
+      const bookEl = document.getElementById('book');
+
+      // Build clickable progress dots
+      const dots = pages.map((_, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'w-2 h-2 rounded-full transition-all duration-300 cursor-pointer';
+        dot.setAttribute('aria-label', getPageLabel(idx));
+        dot.addEventListener('click', () => goToPage(idx));
+        progressDotsContainer.appendChild(dot);
+        return dot;
+      });
+
+      function getPageLabel(idx) {
+        if (idx === 0) return 'Cover';
+        if (idx === totalPages - 1) return 'Back Cover';
+        return `${idx} / ${totalPages - 2}`;
+      }
+
+      function updateUI() {
+        pageCounter.textContent = getPageLabel(currentIndex);
+        prevBtn.disabled = currentIndex === 0;
+        nextBtn.disabled = currentIndex === totalPages - 1;
+
+        dots.forEach((dot, idx) => {
+          if (idx === currentIndex) {
+            dot.className = 'w-5 h-2 rounded-full bg-[#162a2c] transition-all duration-300 cursor-pointer';
+          } else {
+            dot.className = 'w-2 h-2 rounded-full bg-[#bfb4a3] hover:bg-[#8f8372] transition-all duration-300 cursor-pointer';
+          }
+        });
+      }
+
+      function goToPage(targetIndex) {
+        if (
+          isAnimating ||
+          targetIndex < 0 ||
+          targetIndex >= totalPages ||
+          targetIndex === currentIndex
+        ) {
+          return;
+        }
+
+        isAnimating = true;
+        const goingForward = targetIndex > currentIndex;
+        const oldPage = pages[currentIndex];
+        const newPage = pages[targetIndex];
+
+        // Reset any previous exit classes
+        pages.forEach((p) => p.classList.remove('exit-left', 'exit-right'));
+
+        // Animate outgoing page
+        oldPage.classList.remove('active');
+        oldPage.classList.add(goingForward ? 'exit-left' : 'exit-right');
+
+        // Activate incoming page
+        newPage.classList.add('active');
+        currentIndex = targetIndex;
+        updateUI();
+
+        setTimeout(() => {
+          oldPage.classList.remove('exit-left', 'exit-right');
+          isAnimating = false;
+        }, 560);
+      }
+
+      // Button controls
+      prevBtn.addEventListener('click', () => goToPage(currentIndex - 1));
+      nextBtn.addEventListener('click', () => goToPage(currentIndex + 1));
+
+      // Tap zones on the book itself
+      tapLeft.addEventListener('click', () => goToPage(currentIndex - 1));
+      tapRight.addEventListener('click', () => goToPage(currentIndex + 1));
+
+      // Back Cover "Read Again" button (stopPropagation prevents tap zone conflict)
+      readAgainBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        goToPage(0);
+      });
+
+      // Keyboard arrow navigation
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') {
+          goToPage(currentIndex + 1);
+        } else if (e.key === 'ArrowLeft') {
+          goToPage(currentIndex - 1);
+        }
+      });
+
+      // Touch swipe support for mobile devices
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      bookEl.addEventListener(
+        'touchstart',
+        (e) => {
+          touchStartX = e.changedTouches[0].screenX;
+          touchStartY = e.changedTouches[0].screenY;
+        },
+        { passive: true }
+      );
+
+      bookEl.addEventListener(
+        'touchend',
+        (e) => {
+          const dx = e.changedTouches[0].screenX - touchStartX;
+          const dy = e.changedTouches[0].screenY - touchStartY;
+          // Only trigger horizontal swipe if horizontal movement dominates
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) {
+              goToPage(currentIndex + 1);
+            } else {
+              goToPage(currentIndex - 1);
+            }
+          }
+        },
+        { passive: true }
+      );
+
+      // Initialize UI state
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
