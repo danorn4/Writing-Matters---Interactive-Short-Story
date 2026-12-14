@@ -642,6 +642,10 @@
         prevBtn.disabled = currentIndex === 0;
         nextBtn.disabled = currentIndex === totalPages - 1;
 
+        tapLeft.style.pointerEvents = currentIndex === 0 ? 'none' : 'auto';
+        tapLeft.style.bottom = currentIndex === totalPages - 1 ? '90px' : '0';
+        tapRight.style.pointerEvents = currentIndex === totalPages - 1 ? 'none' : 'auto';
+
         dots.forEach((dot, idx) => {
           if (idx === currentIndex) {
             dot.className = 'w-5 h-2 rounded-full bg-[#162a2c] transition-all duration-300 cursor-pointer';
